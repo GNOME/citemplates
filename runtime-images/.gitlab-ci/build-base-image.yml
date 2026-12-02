@@ -4,6 +4,15 @@
     STORAGE_DRIVER: "vfs"
     BUILDAH_FORMAT: "docker"
     BUILDAH_ISOLATION: "chroot"
+  # Since quay.io/buildah/stable images built from 2026-11-18 on, the vendor
+  # storage config sets mount_program=/usr/bin/fuse-overlayfs, so buildah needs
+  # /dev/fuse to overlay the build context, and our runners don't provide it.
+  # Restore native overlay with the options of the earlier images. Drop this
+  # once upstream fixes the image:
+  # https://github.com/podman-container-tools/image_build/discussions/77
+  before_script:
+    - mkdir -p /etc/containers/storage.conf.d
+    - printf '[storage.options.overlay]\nmount_program = ""\nmountopt = "nodev,metacopy=on"\n' > /etc/containers/storage.conf.d/99-native-overlay.conf
   rules:
     - if:
       changes:
@@ -21,7 +30,6 @@
 .base_image:
   stage: "CI Runtime Images"
   extends: ".base_template"
-  before_script: []
   after_script: []
   needs: []
   script:
